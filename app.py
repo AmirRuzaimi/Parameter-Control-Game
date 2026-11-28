@@ -661,4 +661,173 @@ else:
     is_locked_by_trap = (g["mode"] == "Challenge") and (g["trap_popup"] is not None)
 
     with st.sidebar:
-        if st.button("← Back to Start Screen",
+        if st.button("← Back to Start Screen", use_container_width=True):
+            st.session_state.screen = "start"
+            st.rerun()
+
+        st.markdown('<div class="sec-label">01 / CONTROL PANEL</div>', unsafe_allow_html=True)
+        strategy = st.radio(
+            "Parameter Control Strategy",
+            ["Deterministic", "Adaptive", "Self-Adaptive"],
+            index=["Deterministic", "Adaptive", "Self-Adaptive"].index(g["strategy"]),
+            disabled=is_locked_by_trap,
+        )
+        if strategy != g["strategy"]:
+            init_game_state(g["mode"], strategy, g["init_sigma"])
+            g = st.session_state.game
+
+        desc_title, desc_body = STRATEGY_DESCRIPTIONS[strategy]
+        st.markdown(
+            f'<div class="info-card"><div class="info-card-title">{desc_title}</div>'
+            f'<div class="info-card-body">{desc_body}</div></div>',
+            unsafe_allow_html=True,
+        )
+
+        init_sigma = st.slider(
+            "Initial Mutation Step Size (σ)",
+            min_value=1,
+            max_value=30,
+            value=int(g["init_sigma"]),
+            step=1,
+            disabled=is_locked_by_trap,
+        )
+        st.caption("Large σ: exploration  |  Small σ: refinement")
+
+        st.markdown('<div class="sec-label">02 / GAME CONTROLS</div>', unsafe_allow_html=True)
+        if st.button(
+            "▶ Next Generation",
+            type="primary",
+            use_container_width=True,
+            disabled=is_locked_by_trap,
+        ):
+            step_game(strategy, init_sigma)
+            if abs(st.session_state.game["best_x"] - TARGET_X) <= 4.0:
+                st.session_state.completed_powers.add(strategy)
+            st.rerun()
+
+        b1, b2 = st.columns(2)
+        with b1:
+            if st.button("⏭ Run All", use_container_width=True, disabled=is_locked_by_trap):
+                while (
+                    st.session_state.game["move"] < MAX_MOVES
+                    and st.session_state.game["lives"] > 0
+                    and st.session_state.game["trap_popup"] is None
+                ):
+                    step_game(strategy, init_sigma)
+                if abs(st.session_state.game["best_x"] - TARGET_X) <= 4.0:
+                    st.session_state.completed_powers.add(strategy)
+                st.rerun()
+        with b2:
+            if st.button("↺ Reset", use_container_width=True):
+                init_game_state(g["mode"], strategy, init_sigma)
+                st.rerun()
+
+        st.markdown('<div class="sec-label">03 / YOUR MISSION</div>', unsafe_allow_html=True)
+        mission_txt = (
+            "Challenge Mode: Hit peak 79 within 30 moves. Traps cost 1 of your 3 lives and trigger a choice prompt."
+            if g["mode"] == "Challenge"
+            else "Practice Mode: Test strategies freely with no trap penalties; use Reset whenever you want a clean slate."
+        )
+        st.markdown(
+            f'<div class="info-card"><div class="info-card-body">{mission_txt}</div></div>',
+            unsafe_allow_html=True,
+        )
+
+    g = st.session_state.game
+
+    # Trap Pop-Up Banner (Challenge Mode only)
+    if g["mode"] == "Challenge" and g["trap_popup"] is not None:
+        popup = g["trap_popup"]
+        heading = "💀 OUT OF LIVES — RUN ENDED" if popup["game_over"] else "🪤 TRAP TRIGGERED — −1 LIFE"
+        sub_msg = (
+            f"{popup['reason']} Choose <b>Restart Run</b> to try again with 3 lives."
+            if popup["game_over"]
+            else f"{popup['reason']} Lives remaining: <b>{popup['lives_left']}/3</b>. What would you like to do?"
+        )
+        st.markdown(
+            f'<div class="trap-popup"><div class="trap-title">{heading}</div>'
+            f'<div class="trap-body">{sub_msg}</div></div>',
+            unsafe_allow_html=True,
+        )
+        c_act1, c_act2, _ = st.columns([1, 1, 2])
+        if not popup["game_over"]:
+            with c_act1:
+                if st.button("▶ Continue Level", type="primary", use_container_width=True):
+                    g["trap_popup"] = None
+                    g["feedback"] = f"Continuing level with {g['lives']} life/lives left."
+                    st.rerun()
+        with c_act2:
+            if st.button("↺ Restart Run", use_container_width=True):
+                init_game_state("Challenge", strategy, init_sigma)
+                st.rerun()
+
+    left_col, right_col = st.columns([1.05, 2.25], gap="medium")
+
+    with left_col:
+        st.markdown(
+            f'<div class="kpi-card"><div class="kpi-label">GENERATION / MOVES</div>'
+            f'<div class="kpi-val" style="color:#38bdf8;">{g["move"]}/{MAX_MOVES}</div></div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            f'<div class="kpi-card"><div class="kpi-label">NEXT STEP SIZE (σ)</div>'
+            f'<div class="kpi-val" style="color:#c084fc;">{g["next_sigma"]:.2f}</div></div>',
+            unsafe_allow_html=True,
+        )
+        if g["mode"] == "Challenge":
+            hearts = "❤️" * g["lives"] + "🖤" * (START_LIVES - g["lives"])
+            st.markdown(
+                f'<div class="kpi-card"><div class="kpi-label">LIVES REMAINING</div>'
+                f'<div class="kpi-val" style="color:#f87171;">{hearts}</div></div>',
+                unsafe_allow_html=True,
+            )
+
+    with right_col:
+        st.markdown(
+            f'<div class="kpi-card"><div class="kpi-label">BEST FITNESS</div>'
+            f'<div class="kpi-val" style="color:#f59e0b;">{g["best_fit"]:.2f}</div></div>',
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            f'<div class="kpi-card"><div class="kpi-label">BEST POSITION</div>'
+            f'<div class="kpi-val" style="color:#22d3ee;">{g["best_x"]:.2f}</div></div>',
+            unsafe_allow_html=True,
+        )
+
+        st.markdown('<div class="sec-label">04 / FITNESS LANDSCAPE</div>', unsafe_allow_html=True)
+        st.plotly_chart(
+            build_landscape_fig(g["pop_x"], g["best_x"], show_traps=(g["mode"] == "Challenge")),
+            use_container_width=True,
+        )
+
+        st.markdown(
+            f'<div class="feedback-box"><div class="feedback-title">LIVE EVOLUTION FEEDBACK</div>'
+            f'<div class="feedback-text">{g["feedback"]}</div></div>',
+            unsafe_allow_html=True,
+        )
+
+    st.markdown("---")
+    p1, p2, p3 = st.columns(3)
+    hist_df = pd.DataFrame(g["history"])
+
+    with p1:
+        with st.expander("📊 Performance Analysis", expanded=False):
+            st.line_chart(hist_df.set_index("Move")[["Best Fitness", "Step Size (σ)"]])
+
+    with p2:
+        with st.expander("🧬 Population Details", expanded=False):
+            pop_df = pd.DataFrame({
+                "Climber": [f"Climber #{i + 1}" for i in range(len(g["pop_x"]))],
+                "Position (x)": np.round(g["pop_x"], 2),
+                "Step Size (σ)": np.round(g["pop_sigma"], 2),
+                "Fitness": np.round(fitness_fn(g["pop_x"]), 2),
+            })
+            st.dataframe(pop_df, use_container_width=True, hide_index=True)
+
+    with p3:
+        with st.expander("📘 Learning Guide", expanded=False):
+            st.markdown(
+                "- **Deterministic:** Follows a fixed schedule over generations without feedback.\n"
+                "- **Adaptive:** Adjusts `σ` using feedback from search progress.\n"
+                "- **Self-Adaptive:** Evolves `σ` directly inside each individual's representation."
+            )
