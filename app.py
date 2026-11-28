@@ -234,7 +234,7 @@ st.markdown(
 MAX_MOVES = 30
 TARGET_X = 79.0
 DANGER_START_X = 88.0
-TRAP_VALLEY_RANGE = (44.0, 54.0)  # Steep valley trap between peaks
+TRAP_VALLEY_RANGE = (44.0, 54.0)
 NUM_CLIMBERS = 5
 START_LIVES = 3
 
@@ -263,12 +263,13 @@ def fitness_fn(x):
 
 
 def hit_trap(x_val):
-    in_danger = x_val > DANGER_START_X
-    in_valley_trap = TRAP_VALLEY_RANGE[0] <= x_val <= TRAP_VALLEY_RANGE[1]
-    if in_danger:
+    if x_val > DANGER_START_X:
         return True, f"Overshot into the Danger Zone (x = {x_val:.1f} > {DANGER_START_X:.0f})!"
-    if in_valley_trap:
-        return True, f"Slipped into the Steep Valley Trap (x = {x_val:.1f} inside {TRAP_VALLEY_RANGE[0]:.0f}–{TRAP_VALLEY_RANGE[1]:.0f})!"
+    if TRAP_VALLEY_RANGE[0] <= x_val <= TRAP_VALLEY_RANGE[1]:
+        return (
+            True,
+            f"Slipped into the Steep Valley Trap (x = {x_val:.1f} inside {TRAP_VALLEY_RANGE[0]:.0f}–{TRAP_VALLEY_RANGE[1]:.0f})!",
+        )
     return False, ""
 
 
@@ -433,7 +434,7 @@ def init_game_state(game_mode, strategy, init_sigma):
         "next_sigma": float(init_sigma),
         "best_x": float(pop_x[best_idx]),
         "best_fit": float(fit_vals[best_idx]),
-        "trap_popup": None,  # Holds dict when a trap is triggered in Challenge mode
+        "trap_popup": None,
         "feedback": "Ready to begin. Press Next Generation to start evolving your population.",
         "history": [
             {
@@ -457,6 +458,7 @@ def step_game(strategy, init_sigma):
     if g["mode"] == "Challenge" and g["lives"] <= 0:
         g["trap_popup"] = {
             "reason": "No lives remaining!",
+            "lives_left": 0,
             "game_over": True,
         }
         return
@@ -503,7 +505,6 @@ def step_game(strategy, init_sigma):
         triggered, reason = hit_trap(best_x)
         if triggered:
             lives = max(0, lives - 1)
-            # Pull climber back safely toward peak/start when continuing
             next_pop_x[0] = min(best_x, TARGET_X - 4.0) if best_x > DANGER_START_X else 18.0
             best_x = float(next_pop_x[0])
             best_fit = float(fitness_fn(best_x))
@@ -735,7 +736,6 @@ else:
 
     g = st.session_state.game
 
-    # Trap Pop-Up Banner (Challenge Mode only)
     if g["mode"] == "Challenge" and g["trap_popup"] is not None:
         popup = g["trap_popup"]
         heading = "💀 OUT OF LIVES — RUN ENDED" if popup["game_over"] else "🪤 TRAP TRIGGERED — −1 LIFE"
