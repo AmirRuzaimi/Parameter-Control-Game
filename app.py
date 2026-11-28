@@ -660,7 +660,7 @@ else:
     is_locked_by_trap = (g["mode"] == "Challenge") and (g["trap_popup"] is not None)
 
     with st.sidebar:
-        if st.button("← Back to Start Screen", use_container_width=True):
+        if st.button("← Back to Start Screen"), use_container_width=True):
             st.session_state.screen = "start"
             st.rerun()
 
