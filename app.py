@@ -535,9 +535,7 @@ def step_game(strategy, init_sigma):
             "Lives": lives,
         }
     )
-
-
-if "screen" not in st.session_state:
+    if "screen" not in st.session_state:
     st.session_state.screen = "start"
 if "completed_powers" not in st.session_state:
     st.session_state.completed_powers = set()
@@ -831,3 +829,4 @@ else:
                 "- **Adaptive:** Adjusts `σ` using feedback from search progress.\n"
                 "- **Self-Adaptive:** Evolves `σ` directly inside each individual's representation."
             )
+
