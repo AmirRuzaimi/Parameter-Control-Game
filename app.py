@@ -1,108 +1,227 @@
-import time
 import numpy as np
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
 st.set_page_config(
-    page_title="Dispatch Route Arcade // Parameter Control",
-    page_icon="🚚",
+    page_title="Fitness Mountain — Conquer the Peak",
+    page_icon="⛰️",
     layout="wide",
 )
 
 # ==========================================
-# CUSTOM ARCADE UI STYLING
+# CUSTOM STYLING
 # ==========================================
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Inter:wght@400;500;600&display=swap');
 
     .stApp {
-        background: radial-gradient(circle at 15% 15%, #161b33 0%, #090b16 55%, #05060c 100%);
+        background-color: #070c17;
+        background-image:
+            linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+            radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.14), transparent 60%);
+        background-size: 36px 36px, 36px 36px, 100% 100%;
         color: #e2e8f0;
         font-family: 'Inter', sans-serif;
     }
 
-    .arcade-banner {
-        background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(168, 85, 247, 0.18));
-        border: 1px solid rgba(56, 189, 248, 0.45);
-        box-shadow: 0 0 25px rgba(56, 189, 248, 0.18), inset 0 0 18px rgba(168, 85, 247, 0.12);
-        border-radius: 16px;
-        padding: 18px 24px;
-        margin-bottom: 18px;
-    }
-    .arcade-title {
-        font-family: 'Orbitron', sans-serif;
-        font-size: 2rem;
-        font-weight: 800;
-        letter-spacing: 1.5px;
-        background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin: 0;
-    }
-    .arcade-sub {
-        color: #94a3b8;
-        font-size: 0.95rem;
-        margin-top: 4px;
-    }
-
-    .hud-card {
-        background: rgba(15, 23, 42, 0.78);
-        border: 1px solid rgba(56, 189, 248, 0.35);
-        border-radius: 14px;
-        padding: 14px 16px;
+    .header-box {
         text-align: center;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        padding: 8px 0 14px 0;
     }
-    .hud-label {
+    .header-kicker {
         font-family: 'Orbitron', sans-serif;
         font-size: 0.72rem;
-        letter-spacing: 1.2px;
-        color: #38bdf8;
+        letter-spacing: 3.5px;
+        color: #64748b;
         text-transform: uppercase;
     }
-    .hud-value {
+    .header-title {
         font-family: 'Orbitron', sans-serif;
-        font-size: 1.55rem;
+        font-size: 2.15rem;
         font-weight: 800;
+        letter-spacing: 2px;
         color: #f8fafc;
-        margin-top: 4px;
+        margin: 4px 0;
     }
-    .hud-delta {
-        font-size: 0.8rem;
-        color: #34d399;
-        margin-top: 2px;
+    .header-sub {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.75rem;
+        letter-spacing: 2.5px;
+        color: #94a3b8;
+        text-transform: uppercase;
     }
 
-    .quest-box {
-        background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(236, 72, 153, 0.12));
-        border-left: 4px solid #f59e0b;
+    .cta-banner {
+        text-align: center;
+        margin: 10px 0 18px 0;
+    }
+    .cta-heading {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 1.45rem;
+        font-weight: 800;
+        letter-spacing: 1.2px;
+        color: #fbbf24;
+    }
+    .cta-meta {
+        color: #94a3b8;
+        font-size: 0.92rem;
+        margin-top: 4px;
+    }
+
+    .step-card {
+        background: rgba(13, 22, 38, 0.88);
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        border-radius: 12px;
+        padding: 16px 14px;
+        text-align: center;
+        min-height: 132px;
+    }
+    .step-icon {
+        font-size: 1.5rem;
+        margin-bottom: 6px;
+    }
+    .step-title {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.78rem;
+        letter-spacing: 1.2px;
+        color: #f8fafc;
+        margin-bottom: 6px;
+    }
+    .step-desc {
+        color: #94a3b8;
+        font-size: 0.84rem;
+        line-height: 1.4;
+    }
+
+    .mode-card {
+        background: rgba(13, 22, 38, 0.9);
+        border: 1px solid rgba(56, 189, 248, 0.26);
+        border-radius: 12px;
+        padding: 18px 16px;
+        text-align: center;
+        margin-bottom: 10px;
+    }
+    .mode-title {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin-bottom: 6px;
+    }
+    .mode-sub {
+        color: #94a3b8;
+        font-size: 0.86rem;
+        line-height: 1.45;
+    }
+
+    .sec-label {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.72rem;
+        letter-spacing: 1.5px;
+        color: #38bdf8;
+        text-transform: uppercase;
+        margin: 14px 0 8px 0;
+    }
+
+    .info-card {
+        background: rgba(13, 22, 38, 0.85);
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+    }
+    .info-card-title {
+        font-weight: 600;
+        color: #38bdf8;
+        font-size: 0.9rem;
+        margin-bottom: 4px;
+    }
+    .info-card-body {
+        color: #94a3b8;
+        font-size: 0.82rem;
+        line-height: 1.45;
+    }
+
+    .kpi-card {
+        background: rgba(13, 22, 38, 0.88);
+        border: 1px solid rgba(56, 189, 248, 0.24);
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin-bottom: 12px;
+    }
+    .kpi-label {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.68rem;
+        letter-spacing: 1.4px;
+        color: #94a3b8;
+        text-transform: uppercase;
+    }
+    .kpi-val {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-top: 4px;
+    }
+
+    .trap-popup {
+        background: linear-gradient(135deg, rgba(127, 29, 29, 0.55), rgba(30, 15, 35, 0.92));
+        border: 1.5px solid #f87171;
+        box-shadow: 0 0 24px rgba(248, 113, 113, 0.25);
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 14px;
+    }
+    .trap-title {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #fca5a5;
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+    }
+    .trap-body {
+        color: #f1f5f9;
+        font-size: 0.9rem;
+        line-height: 1.45;
+    }
+
+    .feedback-box {
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(250, 204, 21, 0.35);
+        border-left: 3px solid #facc15;
         border-radius: 10px;
         padding: 12px 16px;
-        margin-bottom: 16px;
+        margin-top: 10px;
+        margin-bottom: 14px;
+    }
+    .feedback-title {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 0.7rem;
+        letter-spacing: 1.3px;
+        color: #facc15;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+    }
+    .feedback-text {
+        color: #e2e8f0;
+        font-size: 0.9rem;
     }
 
     section[data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #0d1224 0%, #080a14 100%);
-        border-right: 1px solid rgba(168, 85, 247, 0.3);
+        background: rgba(9, 15, 28, 0.96);
+        border-right: 1px solid rgba(56, 189, 248, 0.16);
     }
 
     div.stButton > button[kind="primary"] {
-        background: linear-gradient(90deg, #06b6d4, #8b5cf6);
-        border: none;
-        color: white;
-        font-family: 'Orbitron', sans-serif;
-        font-weight: 700;
-        letter-spacing: 1px;
-        padding: 0.65rem 1.2rem;
-        border-radius: 12px;
-        box-shadow: 0 0 18px rgba(139, 92, 246, 0.5);
-        transition: all 0.2s ease;
-    }
-    div.stButton > button[kind="primary"]:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 0 26px rgba(6, 182, 212, 0.8);
+        background: linear-gradient(90deg, #0891b2, #0284c7);
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        color: #ffffff;
+        font-weight: 600;
+        border-radius: 8px;
     }
     </style>
     """,
@@ -110,230 +229,436 @@ st.markdown(
 )
 
 # ==========================================
-# HEADER BANNER
+# CONSTANTS & LANDSCAPE FUNCTION
 # ==========================================
-st.markdown(
-    """
-    <div class="arcade-banner">
-        <div class="arcade-title">🚚 ROUTE DISPATCH: PARAMETER CONTROL ARCADE</div>
-        <div class="arcade-sub">
-            Evolutionary Delivery Routing Simulator • Static Tuning vs. Deterministic, Adaptive &amp; Self-Adaptive Control
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+MAX_MOVES = 30
+TARGET_X = 79.0
+DANGER_START_X = 88.0
+TRAP_VALLEY_RANGE = (44.0, 54.0)  # Steep valley trap between peaks
+NUM_CLIMBERS = 5
+START_LIVES = 3
 
-# ==========================================
-# SIDEBAR GAME CONTROLLER
-# ==========================================
-st.sidebar.markdown("### 🎮 CONTROLLER DECK")
-
-mission = st.sidebar.selectbox(
-    "🏆 Select Class Mission",
-    [
-        "Free Play Sandbox",
-        "Mission 1: The Static Trap (Fixed Rate = 0.85)",
-        "Mission 2: Auto-Pilot Decay (Deterministic)",
-        "Mission 3: Smart Radar Feedback (Adaptive)",
-        "Mission 4: Self-Evolving Fleet (Self-Adaptive)",
-    ],
-)
-
-strategy_options = [
-    "0. Static Tuning (Fixed Rate)",
-    "1. Deterministic: Time-Decay Schedule",
-    "2. Adaptive: Stagnation Feedback",
-    "3. Self-Adaptive: DNA-Encoded Rate",
-]
-
-default_idx = 0
-default_rate = 0.65
-if mission.startswith("Mission 1"):
-    default_idx, default_rate = 0, 0.85
-elif mission.startswith("Mission 2"):
-    default_idx, default_rate = 1, 0.80
-elif mission.startswith("Mission 3"):
-    default_idx, default_rate = 2, 0.60
-elif mission.startswith("Mission 4"):
-    default_idx, default_rate = 3, 0.60
-
-strategy = st.sidebar.selectbox("⚙️ AI Control Engine", strategy_options, index=default_idx)
-num_stops = st.sidebar.slider("📍 City Drop-Off Nodes", 8, 22, 14)
-pop_size = st.sidebar.slider("🚚 Drone Fleet Size (Population)", 12, 48, 24)
-generations = st.sidebar.slider("⏱️ Max Generations (T)", 10, 120, 30)
-base_rate = st.sidebar.slider("🎛️ Starting Mutation Intensity", 0.05, 0.95, default_rate, 0.05)
-seed = st.sidebar.number_input("🎲 City Map Seed", value=42, step=1)
-animate = st.sidebar.checkbox("🎬 Live Route Animation", value=True)
-st.sidebar.button("🚀 LAUNCH DISPATCH", type="primary", use_container_width=True)
-
-# ==========================================
-# MISSION BRIEFING CALLOUT
-# ==========================================
-mission_notes = {
-    "Free Play Sandbox": "Experiment freely! Compare how static vs. dynamic mutation rates untangle crossed delivery paths.",
-    "Mission 1: The Static Trap (Fixed Rate = 0.85)": "Notice how a high fixed mutation rate keeps scrambling good routes instead of settling down!",
-    "Mission 2: Auto-Pilot Decay (Deterministic)": "Mutation starts high for wide exploration, then shrinks on a strict timer for fine-tuning.",
-    "Mission 3: Smart Radar Feedback (Adaptive)": "The AI monitors progress—if the fleet gets stuck, it boosts mutation; if improving, it tightens precision!",
-    "Mission 4: Self-Evolving Fleet (Self-Adaptive)": "Every delivery route carries its own mutation gene inside its chromosome and evolves its own strategy!",
+STRATEGY_DESCRIPTIONS = {
+    "Deterministic": (
+        "Deterministic Control",
+        "Step size changes according to a predefined generation schedule.",
+    ),
+    "Adaptive": (
+        "Adaptive Control",
+        "Step size adapts using feedback from search progress (such as the 1/5 success rule).",
+    ),
+    "Self-Adaptive": (
+        "Self-Adaptive Control",
+        "Each candidate encodes its own step size (σ) and evolves it alongside position x.",
+    ),
 }
-st.markdown(f'<div class="quest-box">🎯 <b>ACTIVE BRIEFING:</b> {mission_notes[mission]}</div>', unsafe_allow_html=True)
-
-# ==========================================
-# CITY MAP & EVOLUTION ENGINE
-# ==========================================
-rng = np.random.default_rng(int(seed))
-depot = np.array([[5.0, 5.0]])
-stops = rng.uniform(0.6, 9.4, size=(num_stops, 2))
-coords = np.vstack([depot, stops])
 
 
-def route_distance(perm):
-    order = np.concatenate([[0], perm + 1, [0]])
-    pts = coords[order]
-    return float(np.sum(np.linalg.norm(np.diff(pts, axis=0), axis=1)))
+def fitness_fn(x):
+    x = np.asarray(x, dtype=float)
+    peak_local = 62.0 * np.exp(-((x - 27.0) ** 2) / (2.0 * 9.5**2))
+    peak_global = 98.0 * np.exp(-((x - TARGET_X) ** 2) / (2.0 * 10.5**2))
+    base_slope = 0.06 * x + 12.0
+    return base_slope + peak_local + peak_global
 
 
-def mutate_route(perm, rate, local_rng):
-    new_perm = perm.copy()
-    n = len(new_perm)
-    num_swaps = 1 if local_rng.random() > rate else max(1, int(np.ceil(rate * (n / 2.2))))
-    for _ in range(num_swaps):
-        if rate < 0.25 and n > 1:
-            i = int(local_rng.integers(0, n - 1))
-            j = i + 1
-        else:
-            i, j = local_rng.choice(n, size=2, replace=False)
-        new_perm[i], new_perm[j] = new_perm[j], new_perm[i]
-    return new_perm
+def hit_trap(x_val):
+    in_danger = x_val > DANGER_START_X
+    in_valley_trap = TRAP_VALLEY_RANGE[0] <= x_val <= TRAP_VALLEY_RANGE[1]
+    if in_danger:
+        return True, f"Overshot into the Danger Zone (x = {x_val:.1f} > {DANGER_START_X:.0f})!"
+    if in_valley_trap:
+        return True, f"Slipped into the Steep Valley Trap (x = {x_val:.1f} inside {TRAP_VALLEY_RANGE[0]:.0f}–{TRAP_VALLEY_RANGE[1]:.0f})!"
+    return False, ""
 
 
-def build_map_dataframe(best_perm):
-    order = np.concatenate([[0], best_perm + 1, [0]])
-    route_pts = coords[order]
-    labels = ["HQ Depot"] + [f"Stop {int(idx) + 1}" for idx in best_perm] + ["HQ Depot (Return)"]
-    return pd.DataFrame({
-        "Step": list(range(len(order))),
-        "Location": labels,
-        "Sector X": route_pts[:, 0],
-        "Sector Y": route_pts[:, 1],
-    })
+def build_landscape_fig(pop_x, best_x, show_traps=True):
+    x_grid = np.linspace(0, 100, 320)
+    y_grid = fitness_fn(x_grid)
+    pop_y = fitness_fn(pop_x)
+    best_y = float(fitness_fn(best_x))
+    target_y = float(fitness_fn(TARGET_X))
 
+    fig = go.Figure()
 
-# ==========================================
-# STACKED FULL-WIDTH CONTAINERS
-# ==========================================
-hud_spot = st.empty()
-map_spot = st.empty()
-chart_spot = st.empty()
-
-population = [rng.permutation(num_stops) for _ in range(pop_size)]
-rates = np.full(pop_size, base_rate, dtype=float)
-
-init_dist = min(route_distance(p) for p in population)
-best_dist_history = []
-rate_history = []
-stagnation = 0
-prev_best = float("inf")
-
-step_interval = max(1, generations // 15) if animate else generations
-
-for gen in range(1, generations + 1):
-    if strategy.startswith("0."):
-        current_rate = float(np.mean(rates))
-    elif strategy.startswith("1."):
-        progress = (gen - 1) / max(1, generations - 1)
-        scheduled = max(0.05, base_rate * (1.0 - 0.90 * progress))
-        rates[:] = scheduled
-        current_rate = scheduled
-    elif strategy.startswith("2."):
-        if stagnation >= 4:
-            rates = np.clip(rates * 1.35, 0.05, 0.95)
-            stagnation = 0
-        else:
-            rates = np.clip(rates * 0.92, 0.05, 0.95)
-        current_rate = float(np.mean(rates))
-    else:
-        rates = np.clip(rates * np.exp(0.25 * rng.normal(0, 1, size=pop_size)), 0.05, 0.95)
-        current_rate = float(np.mean(rates))
-
-    candidates = list(population)
-    cand_rates = list(rates)
-
-    for idx in range(pop_size):
-        child_rate = (
-            float(np.clip(rates[idx] * (1.0 + 0.15 * rng.normal()), 0.05, 0.95))
-            if strategy.startswith("3.")
-            else float(rates[idx])
+    if show_traps:
+        fig.add_vrect(
+            x0=TRAP_VALLEY_RANGE[0],
+            x1=TRAP_VALLEY_RANGE[1],
+            fillcolor="rgba(245, 158, 11, 0.12)",
+            line_width=0,
         )
-        candidates.append(mutate_route(population[idx], child_rate, rng))
-        cand_rates.append(child_rate)
+        fig.add_annotation(
+            x=49,
+            y=46,
+            text="VALLEY TRAP",
+            showarrow=False,
+            font=dict(size=9, color="#fbbf24", family="Orbitron"),
+        )
+        fig.add_vrect(
+            x0=DANGER_START_X,
+            x1=100,
+            fillcolor="rgba(239, 68, 68, 0.15)",
+            line_width=0,
+        )
+        fig.add_annotation(
+            x=94,
+            y=114,
+            text="DANGER ZONE",
+            showarrow=False,
+            font=dict(size=9.5, color="#f87171", family="Orbitron"),
+        )
 
-    scored = sorted(zip(candidates, cand_rates), key=lambda item: route_distance(item[0]))
-    population = [item[0] for item in scored[:pop_size]]
-    rates = np.array([item[1] for item in scored[:pop_size]], dtype=float)
+    fig.add_trace(
+        go.Scatter(
+            x=x_grid,
+            y=y_grid,
+            mode="lines",
+            name="Fitness Curve",
+            line=dict(color="#22d3ee", width=3),
+            hoverinfo="skip",
+            showlegend=False,
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=pop_x,
+            y=pop_y,
+            mode="markers",
+            name="Climbers / Population",
+            marker=dict(size=8, color="#38bdf8", opacity=0.8),
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=[best_x],
+            y=[best_y],
+            mode="markers",
+            name="Best individual",
+            marker=dict(size=13, color="#0f172a", line=dict(color="#38bdf8", width=3)),
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=[TARGET_X],
+            y=[target_y],
+            mode="markers",
+            name="Global optimum (79)",
+            marker=dict(symbol="star", size=15, color="#facc15"),
+        )
+    )
 
-    best_route = population[0]
-    best_d = route_distance(best_route)
+    fig.add_annotation(
+        x=27,
+        y=float(fitness_fn(27)),
+        text="SMALL PEAK<br>Local Optimum ~27",
+        showarrow=True,
+        arrowhead=2,
+        arrowsize=1,
+        arrowwidth=1.2,
+        arrowcolor="#94a3b8",
+        ax=0,
+        ay=-32,
+        font=dict(size=9.5, color="#cbd5e1", family="Orbitron"),
+    )
+    fig.add_annotation(
+        x=TARGET_X,
+        y=target_y,
+        text="HIGHEST PEAK<br>Global Optimum 79",
+        showarrow=False,
+        yshift=22,
+        font=dict(size=9.5, color="#facc15", family="Orbitron"),
+    )
 
-    if best_d + 1e-6 < prev_best:
-        stagnation = 0
-        prev_best = best_d
+    fig.update_layout(
+        paper_bgcolor="rgba(10, 18, 32, 0.88)",
+        plot_bgcolor="rgba(7, 13, 24, 0.95)",
+        xaxis=dict(
+            title="Mountain Position — Candidate Solution (x)",
+            range=[0, 100],
+            gridcolor="rgba(148, 163, 184, 0.12)",
+            color="#94a3b8",
+        ),
+        yaxis=dict(
+            title="Fitness",
+            range=[0, 128],
+            gridcolor="rgba(148, 163, 184, 0.12)",
+            color="#94a3b8",
+        ),
+        font=dict(color="#cbd5e1"),
+        margin=dict(l=20, r=20, t=16, b=62),
+        height=330,
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.22,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=11),
+        ),
+    )
+    return fig
+
+
+def compute_next_sigma(strategy, move_num, init_sigma, current_sigma, success_rate, rng):
+    if move_num >= MAX_MOVES:
+        return float(current_sigma)
+    if strategy == "Deterministic":
+        progress = move_num / MAX_MOVES
+        return float(max(0.5, init_sigma * (1.0 - 0.92 * progress)))
+    if strategy == "Adaptive":
+        if success_rate > 0.20:
+            return float(np.clip(current_sigma * 1.20, 0.5, 35.0))
+        if success_rate < 0.20:
+            return float(np.clip(current_sigma * 0.80, 0.5, 35.0))
+        return float(np.clip(current_sigma, 0.5, 35.0))
+    return float(np.clip(current_sigma * np.exp(0.15 * rng.normal()), 0.5, 35.0))
+
+
+def init_game_state(game_mode, strategy, init_sigma):
+    count = NUM_CLIMBERS if game_mode == "Challenge" else 10
+    pop_x = np.linspace(4.0, 16.0, count)
+    pop_sigma = np.full(count, float(init_sigma), dtype=float)
+    fit_vals = fitness_fn(pop_x)
+    best_idx = int(np.argmax(fit_vals))
+
+    st.session_state.game = {
+        "mode": game_mode,
+        "move": 0,
+        "lives": START_LIVES,
+        "strategy": strategy,
+        "init_sigma": float(init_sigma),
+        "pop_x": pop_x,
+        "pop_sigma": pop_sigma,
+        "next_sigma": float(init_sigma),
+        "best_x": float(pop_x[best_idx]),
+        "best_fit": float(fit_vals[best_idx]),
+        "trap_popup": None,  # Holds dict when a trap is triggered in Challenge mode
+        "feedback": "Ready to begin. Press Next Generation to start evolving your population.",
+        "history": [
+            {
+                "Move": 0,
+                "Best Fitness": round(float(fit_vals[best_idx]), 2),
+                "Best Position (x)": round(float(pop_x[best_idx]), 2),
+                "Step Size (σ)": round(float(init_sigma), 2),
+                "Lives": START_LIVES,
+            }
+        ],
+    }
+
+
+def step_game(strategy, init_sigma):
+    g = st.session_state.game
+    if g["trap_popup"] is not None:
+        return
+    if g["move"] >= MAX_MOVES:
+        g["feedback"] = "Reached 30/30 moves! Press Reset to start another run."
+        return
+    if g["mode"] == "Challenge" and g["lives"] <= 0:
+        g["trap_popup"] = {
+            "reason": "No lives remaining!",
+            "game_over": True,
+        }
+        return
+
+    rng = np.random.default_rng(100 + g["move"] + int(init_sigma * 10))
+    pop_x = g["pop_x"]
+    pop_sigma = g["pop_sigma"]
+    parent_fit = fitness_fn(pop_x)
+
+    new_move = g["move"] + 1
+    if strategy == "Deterministic":
+        progress = new_move / MAX_MOVES
+        step_vec = np.full_like(pop_x, max(0.5, init_sigma * (1.0 - 0.92 * progress)))
+        child_sigma = step_vec.copy()
+    elif strategy == "Adaptive":
+        step_vec = np.full_like(pop_x, g["next_sigma"])
+        child_sigma = step_vec.copy()
     else:
-        stagnation += 1
+        child_sigma = np.clip(pop_sigma * np.exp(0.22 * rng.normal(0, 1, size=len(pop_x))), 0.5, 35.0)
+        step_vec = child_sigma
 
-    best_dist_history.append(best_d)
-    rate_history.append(current_rate)
+    cand_x = np.clip(pop_x + rng.normal(0.0, step_vec), 0.0, 100.0)
+    cand_fit = fitness_fn(cand_x)
+    success_rate = float(np.mean(cand_fit > parent_fit))
 
-    if gen % step_interval == 0 or gen == generations:
-        improvement_pct = max(0.0, (init_dist - best_d) / init_dist * 100)
-        if improvement_pct >= 42:
-            rank, rank_color = "🏆 S-RANK", "#fbbf24"
-        elif improvement_pct >= 30:
-            rank, rank_color = "⚡ A-RANK", "#38bdf8"
-        else:
-            rank, rank_color = "🔧 B-RANK", "#94a3b8"
+    all_x = np.concatenate([pop_x, cand_x])
+    all_s = np.concatenate([pop_sigma, child_sigma])
+    all_f = np.concatenate([parent_fit, cand_fit])
+    top_idx = np.argsort(all_f)[::-1][: len(pop_x)]
 
-        with hud_spot.container():
-            h1, h2, h3, h4 = st.columns(4)
-            h1.markdown(
-                f'<div class="hud-card"><div class="hud-label">Initial Distance</div>'
-                f'<div class="hud-value">{init_dist:.1f} km</div><div class="hud-delta">Starting Chaos</div></div>',
-                unsafe_allow_html=True,
-            )
-            h2.markdown(
-                f'<div class="hud-card"><div class="hud-label">Best Route Distance</div>'
-                f'<div class="hud-value">{best_d:.1f} km</div>'
-                f'<div class="hud-delta">-{init_dist - best_d:.1f} km saved ({improvement_pct:.0f}%)</div></div>',
-                unsafe_allow_html=True,
-            )
-            h3.markdown(
-                f'<div class="hud-card"><div class="hud-label">Live Mutation Rate</div>'
-                f'<div class="hud-value">{current_rate:.2f}</div><div class="hud-delta">{strategy.split(":")[0]}</div></div>',
-                unsafe_allow_html=True,
-            )
-            h4.markdown(
-                f'<div class="hud-card"><div class="hud-label">Efficiency Rank</div>'
-                f'<div class="hud-value" style="color:{rank_color};">{rank}</div>'
-                f'<div class="hud-delta">Gen {gen}/{generations}</div></div>',
-                unsafe_allow_html=True,
-            )
+    next_pop_x = all_x[top_idx]
+    next_pop_s = all_s[top_idx]
+    best_x = float(next_pop_x[0])
+    best_fit = float(all_f[top_idx[0]])
 
-        map_df = build_map_dataframe(best_route)
-        with map_spot.container():
-            st.markdown(f"### 🗺️ Best Delivery Route Map — Gen {gen} ({best_d:.2f} km)")
-            st.line_chart(map_df, x="Sector X", y="Sector Y", height=380, use_container_width=True)
-            st.dataframe(map_df, use_container_width=True, hide_index=True)
+    if strategy == "Self-Adaptive":
+        next_sig = float(np.mean(next_pop_s))
+    else:
+        next_sig = compute_next_sigma(strategy, new_move, init_sigma, g["next_sigma"], success_rate, rng)
 
-        telemetry_df = pd.DataFrame({
-            "Generation": list(range(1, len(best_dist_history) + 1)),
-            "Best Distance (km)": best_dist_history,
-            "Mutation Rate": rate_history,
-        }).set_index("Generation")
+    lives = g["lives"]
+    trap_triggered = None
+    if g["mode"] == "Challenge":
+        triggered, reason = hit_trap(best_x)
+        if triggered:
+            lives = max(0, lives - 1)
+            # Pull climber back safely toward peak/start when continuing
+            next_pop_x[0] = min(best_x, TARGET_X - 4.0) if best_x > DANGER_START_X else 18.0
+            best_x = float(next_pop_x[0])
+            best_fit = float(fitness_fn(best_x))
+            trap_triggered = {
+                "reason": reason,
+                "lives_left": lives,
+                "game_over": lives <= 0,
+            }
 
-        with chart_spot.container():
-            st.markdown("### 📈 Telemetry: Route Distance & Mutation Rate Over Time")
-            st.line_chart(telemetry_df, height=340, use_container_width=True)
+    g["move"] = new_move
+    g["lives"] = lives
+    g["pop_x"] = next_pop_x
+    g["pop_sigma"] = next_pop_s
+    g["next_sigma"] = next_sig
+    g["best_x"] = best_x
+    g["best_fit"] = best_fit
+    g["trap_popup"] = trap_triggered
+    g["feedback"] = (
+        f"Move {new_move}/{MAX_MOVES} ({strategy}): Best x = {best_x:.2f}, Fitness = {best_fit:.2f}, "
+        f"Next σ = {next_sig:.2f}."
+    )
+    g["history"].append(
+        {
+            "Move": new_move,
+            "Best Fitness": round(best_fit, 2),
+            "Best Position (x)": round(best_x, 2),
+            "Step Size (σ)": round(next_sig, 2),
+            "Lives": lives,
+        }
+    )
 
-        if animate and gen < generations:
-            time.sleep(0.06)
+
+if "screen" not in st.session_state:
+    st.session_state.screen = "start"
+if "completed_powers" not in st.session_state:
+    st.session_state.completed_powers = set()
+
+# ==========================================
+# SCREEN 1: PRE-GAME START SCREEN
+# ==========================================
+if st.session_state.screen == "start":
+    st.markdown(
+        """
+        <div class="header-box">
+            <div class="header-kicker">E V O L U T I O N A R Y &nbsp; C O M P U T A T I O N</div>
+            <div class="header-title">FITNESS MOUNTAIN</div>
+            <div class="header-sub">C O N Q U E R &nbsp; T H E &nbsp; P E A K</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.plotly_chart(
+        build_landscape_fig(np.array([10.0]), best_x=10.0, show_traps=True),
+        use_container_width=True,
+    )
+
+    st.markdown(
+        """
+        <div class="cta-banner">
+            <div class="cta-heading">REACH THE GOLDEN FLAG!</div>
+            <div class="cta-meta">5 climbers · 3 lives · 30 moves</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    s1, s2, s3 = st.columns(3, gap="medium")
+    with s1:
+        st.markdown(
+            """
+            <div class="step-card">
+                <div class="step-icon">⚡</div>
+                <div class="step-title">01 · CHOOSE POWER</div>
+                <div class="step-desc">Choose how your team's jump power changes.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with s2:
+        st.markdown(
+            """
+            <div class="step-card">
+                <div class="step-icon">🧗</div>
+                <div class="step-title">02 · JUMP</div>
+                <div class="step-desc">Set your starting power and lead five climbers.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with s3:
+        st.markdown(
+            """
+            <div class="step-card">
+                <div class="step-icon">🚩</div>
+                <div class="step-title">03 · HIT THE FLAG</div>
+                <div class="step-desc">Target peak at 79. Traps &amp; overshoot cost a life in Challenge Mode.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.write("")
+    m_left, m_right = st.columns(2, gap="large")
+    with m_left:
+        st.markdown(
+            """
+            <div class="mode-card">
+                <div class="mode-title">🎮 PRACTICE MODE</div>
+                <div class="mode-sub">No trap penalties—explore freely and reset manually anytime.</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("START PRACTICE", type="primary", use_container_width=True):
+            init_game_state("Practice", "Deterministic", 22)
+            st.session_state.screen = "arena"
+            st.rerun()
+
+    with m_right:
+        done_count = len(st.session_state.completed_powers)
+        st.markdown(
+            f"""
+            <div class="mode-card">
+                <div class="mode-title">🏆 CHALLENGE MODE</div>
+                <div class="mode-sub">3 lives, trap alerts &amp; continue/restart choices.<br>Completed: {done_count}/3</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button("START CHALLENGE", type="primary", use_container_width=True):
+            init_game_state("Challenge", "Deterministic", 22)
+            st.session_state.screen = "arena"
+            st.rerun()
+
+# ==========================================
+# SCREEN 2: LIVE FITNESS MOUNTAIN ARENA
+# ==========================================
+else:
+    st.markdown(
+        """
+        <div class="header-box">
+            <div class="header-kicker">E V O L U T I O N A R Y &nbsp; C O M P U T A T I O N</div>
+            <div class="header-title">FITNESS MOUNTAIN</div>
+            <div class="header-sub">T H E &nbsp; P A R A M E T E R &nbsp; C O N T R O L &nbsp; C H A L L E N G E</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    if "game" not in st.session_state:
+        init_game_state("Challenge", "Deterministic", 22)
+
+    g = st.session_state.game
+    is_locked_by_trap = (g["mode"] == "Challenge") and (g["trap_popup"] is not None)
+
+    with st.sidebar:
+        if st.button("← Back to Start Screen",
