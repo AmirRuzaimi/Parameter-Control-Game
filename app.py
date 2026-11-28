@@ -4,13 +4,13 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(
-    page_title="CYBER-DISPATCH // Parameter Control Arcade",
-    page_icon="⚡",
+    page_title="Dispatch Route Arcade // Parameter Control",
+    page_icon="🚚",
     layout="wide",
 )
 
 # ==========================================
-# CUSTOM ARCADE / CYBERPUNK UI STYLING
+# CUSTOM ARCADE UI STYLING
 # ==========================================
 st.markdown(
     """
@@ -115,7 +115,7 @@ st.markdown(
 st.markdown(
     """
     <div class="arcade-banner">
-        <div class="arcade-title">⚡ CYBER-DISPATCH: PARAMETER CONTROL ARCADE</div>
+        <div class="arcade-title">🚚 ROUTE DISPATCH: PARAMETER CONTROL ARCADE</div>
         <div class="arcade-sub">
             Evolutionary Delivery Routing Simulator • Static Tuning vs. Deterministic, Adaptive &amp; Self-Adaptive Control
         </div>
@@ -161,10 +161,10 @@ elif mission.startswith("Mission 4"):
 strategy = st.sidebar.selectbox("⚙️ AI Control Engine", strategy_options, index=default_idx)
 num_stops = st.sidebar.slider("📍 City Drop-Off Nodes", 8, 22, 14)
 pop_size = st.sidebar.slider("🚚 Drone Fleet Size (Population)", 12, 48, 24)
-generations = st.sidebar.slider("⏱️ Max Generations (T)", 20, 120, 60)
+generations = st.sidebar.slider("⏱️ Max Generations (T)", 10, 120, 30)
 base_rate = st.sidebar.slider("🎛️ Starting Mutation Intensity", 0.05, 0.95, default_rate, 0.05)
 seed = st.sidebar.number_input("🎲 City Map Seed", value=42, step=1)
-animate = st.sidebar.checkbox("🎬 Live Radar Animation", value=True)
+animate = st.sidebar.checkbox("🎬 Live Route Animation", value=True)
 st.sidebar.button("🚀 LAUNCH DISPATCH", type="primary", use_container_width=True)
 
 # ==========================================
@@ -236,7 +236,7 @@ rate_history = []
 stagnation = 0
 prev_best = float("inf")
 
-step_interval = max(1, generations // 20) if animate else generations
+step_interval = max(1, generations // 15) if animate else generations
 
 for gen in range(1, generations + 1):
     if strategy.startswith("0."):
@@ -321,7 +321,7 @@ for gen in range(1, generations + 1):
 
         map_df = build_map_dataframe(best_route)
         with map_spot.container():
-            st.markdown(f"### 🛰️ Best Delivery Route Map — Gen {gen} ({best_d:.2f} km)")
+            st.markdown(f"### 🗺️ Best Delivery Route Map — Gen {gen} ({best_d:.2f} km)")
             st.line_chart(map_df, x="Sector X", y="Sector Y", height=380, use_container_width=True)
             st.dataframe(map_df, use_container_width=True, hide_index=True)
 
