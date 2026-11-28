@@ -1,7 +1,6 @@
 import time
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 st.set_page_config(
@@ -24,7 +23,6 @@ st.markdown(
         font-family: 'Inter', sans-serif;
     }
 
-    /* Neon Title Banner */
     .arcade-banner {
         background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(168, 85, 247, 0.18));
         border: 1px solid rgba(56, 189, 248, 0.45);
@@ -49,7 +47,6 @@ st.markdown(
         margin-top: 4px;
     }
 
-    /* Glowing HUD Stat Cards */
     .hud-card {
         background: rgba(15, 23, 42, 0.78);
         border: 1px solid rgba(56, 189, 248, 0.35);
@@ -78,22 +75,19 @@ st.markdown(
         margin-top: 2px;
     }
 
-    /* Mission Quest Box */
     .quest-box {
         background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(236, 72, 153, 0.12));
         border-left: 4px solid #f59e0b;
         border-radius: 10px;
         padding: 12px 16px;
-        margin-bottom: 14px;
+        margin-bottom: 16px;
     }
 
-    /* Sidebar Polish */
     section[data-testid="stSidebar"] {
         background: linear-gradient(180deg, #0d1224 0%, #080a14 100%);
         border-right: 1px solid rgba(168, 85, 247, 0.3);
     }
 
-    /* Primary Launch Button */
     div.stButton > button[kind="primary"] {
         background: linear-gradient(90deg, #06b6d4, #8b5cf6);
         border: none;
@@ -123,7 +117,7 @@ st.markdown(
     <div class="arcade-banner">
         <div class="arcade-title">⚡ CYBER-DISPATCH: PARAMETER CONTROL ARCADE</div>
         <div class="arcade-sub">
-            Evolutionary Delivery Routing Simulator • Test Static Tuning vs. Deterministic, Adaptive & Self-Adaptive AI
+            Evolutionary Delivery Routing Simulator • Static Tuning vs. Deterministic, Adaptive &amp; Self-Adaptive Control
         </div>
     </div>
     """,
@@ -139,7 +133,7 @@ mission = st.sidebar.selectbox(
     "🏆 Select Class Mission",
     [
         "Free Play Sandbox",
-        "Mission 1: The Static Trap (Try Fixed Rate = 0.85)",
+        "Mission 1: The Static Trap (Fixed Rate = 0.85)",
         "Mission 2: Auto-Pilot Decay (Deterministic)",
         "Mission 3: Smart Radar Feedback (Adaptive)",
         "Mission 4: Self-Evolving Fleet (Self-Adaptive)",
@@ -153,7 +147,6 @@ strategy_options = [
     "3. Self-Adaptive: DNA-Encoded Rate",
 ]
 
-# Auto-sync defaults when a preset mission is selected
 default_idx = 0
 default_rate = 0.65
 if mission.startswith("Mission 1"):
@@ -172,15 +165,14 @@ generations = st.sidebar.slider("⏱️ Max Generations (T)", 20, 120, 60)
 base_rate = st.sidebar.slider("🎛️ Starting Mutation Intensity", 0.05, 0.95, default_rate, 0.05)
 seed = st.sidebar.number_input("🎲 City Map Seed", value=42, step=1)
 animate = st.sidebar.checkbox("🎬 Live Radar Animation", value=True)
-
-launch = st.sidebar.button("🚀 LAUNCH DISPATCH", type="primary", use_container_width=True)
+st.sidebar.button("🚀 LAUNCH DISPATCH", type="primary", use_container_width=True)
 
 # ==========================================
 # MISSION BRIEFING CALLOUT
 # ==========================================
 mission_notes = {
     "Free Play Sandbox": "Experiment freely! Compare how static vs. dynamic mutation rates untangle crossed delivery paths.",
-    "Mission 1: The Static Trap (Try Fixed Rate = 0.85)": "Notice how a high fixed mutation rate keeps scrambling good routes instead of settling down!",
+    "Mission 1: The Static Trap (Fixed Rate = 0.85)": "Notice how a high fixed mutation rate keeps scrambling good routes instead of settling down!",
     "Mission 2: Auto-Pilot Decay (Deterministic)": "Mutation starts high for wide exploration, then shrinks on a strict timer for fine-tuning.",
     "Mission 3: Smart Radar Feedback (Adaptive)": "The AI monitors progress—if the fleet gets stuck, it boosts mutation; if improving, it tightens precision!",
     "Mission 4: Self-Evolving Fleet (Self-Adaptive)": "Every delivery route carries its own mutation gene inside its chromosome and evolves its own strategy!",
@@ -216,110 +208,25 @@ def mutate_route(perm, rate, local_rng):
     return new_perm
 
 
-def build_neon_map(best_perm, gen_num, dist_val):
+def build_map_dataframe(best_perm):
     order = np.concatenate([[0], best_perm + 1, [0]])
     route_pts = coords[order]
-
-    fig = go.Figure()
-
-    # Outer glowing route aura
-    fig.add_trace(
-        go.Scatter(
-            x=route_pts[:, 0],
-            y=route_pts[:, 1],
-            mode="lines",
-            line=dict(color="rgba(56, 189, 248, 0.25)", width=11),
-            hoverinfo="skip",
-            showlegend=False,
-        )
-    )
-
-    # Crisp neon route path
-    fig.add_trace(
-        go.Scatter(
-            x=route_pts[:, 0],
-            y=route_pts[:, 1],
-            mode="lines+markers",
-            name="Active Route",
-            line=dict(color="#38bdf8", width=3),
-            marker=dict(size=10, color="#c084fc", line=dict(color="#ffffff", width=1.5)),
-            text=[f"Step {idx}" for idx in range(len(order))],
-            hovertemplate="%{text}<br>(%{x:.2f}, %{y:.2f})<extra></extra>",
-        )
-    )
-
-    # HQ Depot Star
-    fig.add_trace(
-        go.Scatter(
-            x=[depot[0, 0]],
-            y=[depot[0, 1]],
-            mode="markers+text",
-            name="HQ Depot",
-            text=["HQ"],
-            textposition="top center",
-            textfont=dict(color="#fbbf24", size=12, family="Orbitron"),
-            marker=dict(symbol="star", size=20, color="#fbbf24", line=dict(color="#ffffff", width=1.5)),
-        )
-    )
-
-    fig.update_layout(
-        title=dict(
-            text=f"🛰️ LIVE CITY RADAR — GEN {gen_num} | DISTANCE: {dist_val:.2f} km",
-            font=dict(family="Orbitron", size=14, color="#38bdf8"),
-        ),
-        paper_bgcolor="rgba(10, 15, 30, 0.85)",
-        plot_bgcolor="rgba(6, 10, 22, 0.95)",
-        xaxis=dict(range=[0, 10], showgrid=True, gridcolor="rgba(56, 189, 248, 0.12)", zeroline=False, title="Sector X"),
-        yaxis=dict(range=[0, 10], showgrid=True, gridcolor="rgba(56, 189, 248, 0.12)", zeroline=False, title="Sector Y"),
-        font=dict(color="#cbd5e1"),
-        margin=dict(l=20, r=20, t=45, b=20),
-        height=430,
-        legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1),
-    )
-    return fig
-
-
-def build_telemetry_chart(dist_hist, rate_hist):
-    fig = go.Figure()
-    fig.add_trace(
-        go.Scatter(
-            y=dist_hist,
-            mode="lines",
-            name="Route Distance (km)",
-            line=dict(color="#34d399", width=3),
-            yaxis="y1",
-        )
-    )
-    fig.add_trace(
-        go.Scatter(
-            y=rate_hist,
-            mode="lines",
-            name="Mutation Rate (Parameter)",
-            line=dict(color="#f472b6", width=2.5, dash="dot"),
-            yaxis="y2",
-        )
-    )
-    fig.update_layout(
-        title=dict(
-            text="📊 TELEMETRY: DISTANCE VS. CONTROLLED PARAMETER",
-            font=dict(family="Orbitron", size=13, color="#c084fc"),
-        ),
-        paper_bgcolor="rgba(10, 15, 30, 0.85)",
-        plot_bgcolor="rgba(6, 10, 22, 0.95)",
-        xaxis=dict(title="Generation", gridcolor="rgba(148, 163, 184, 0.12)"),
-        yaxis=dict(title="Distance (km)", gridcolor="rgba(148, 163, 184, 0.12)", color="#34d399"),
-        yaxis2=dict(title="Mutation Rate", overlaying="y", side="right", range=[0, 1.05], color="#f472b6"),
-        font=dict(color="#cbd5e1"),
-        margin=dict(l=20, r=20, t=45, b=20),
-        height=430,
-        legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1),
-    )
-    return fig
+    labels = ["HQ Depot"] + [f"Stop {int(idx) + 1}" for idx in best_perm] + ["HQ Depot (Return)"]
+    return pd.DataFrame({
+        "Step": list(range(len(order))),
+        "Location": labels,
+        "Sector X": route_pts[:, 0],
+        "Sector Y": route_pts[:, 1],
+    })
 
 
 # ==========================================
-# RUN SIMULATION LOOP
+# STACKED FULL-WIDTH CONTAINERS
 # ==========================================
+hud_spot = st.empty()
+map_spot = st.empty()
+chart_spot = st.empty()
+
 population = [rng.permutation(num_stops) for _ in range(pop_size)]
 rates = np.full(pop_size, base_rate, dtype=float)
 
@@ -329,15 +236,9 @@ rate_history = []
 stagnation = 0
 prev_best = float("inf")
 
-hud_spot = st.empty()
-col_map, col_chart = st.columns([1.15, 1])
-map_spot = col_map.empty()
-chart_spot = col_chart.empty()
-
 step_interval = max(1, generations // 20) if animate else generations
 
 for gen in range(1, generations + 1):
-    # Update controlled parameter
     if strategy.startswith("0."):
         current_rate = float(np.mean(rates))
     elif strategy.startswith("1."):
@@ -418,8 +319,21 @@ for gen in range(1, generations + 1):
                 unsafe_allow_html=True,
             )
 
-        map_spot.plotly_chart(build_neon_map(best_route, gen, best_d), use_container_width=True)
-        chart_spot.plotly_chart(build_telemetry_chart(best_dist_history, rate_history), use_container_width=True)
+        map_df = build_map_dataframe(best_route)
+        with map_spot.container():
+            st.markdown(f"### 🛰️ Best Delivery Route Map — Gen {gen} ({best_d:.2f} km)")
+            st.line_chart(map_df, x="Sector X", y="Sector Y", height=380, use_container_width=True)
+            st.dataframe(map_df, use_container_width=True, hide_index=True)
+
+        telemetry_df = pd.DataFrame({
+            "Generation": list(range(1, len(best_dist_history) + 1)),
+            "Best Distance (km)": best_dist_history,
+            "Mutation Rate": rate_history,
+        }).set_index("Generation")
+
+        with chart_spot.container():
+            st.markdown("### 📈 Telemetry: Route Distance & Mutation Rate Over Time")
+            st.line_chart(telemetry_df, height=340, use_container_width=True)
 
         if animate and gen < generations:
             time.sleep(0.06)
